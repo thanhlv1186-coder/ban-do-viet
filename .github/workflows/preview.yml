@@ -1,5 +1,7 @@
 name: Preview map style
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -12,3 +14,7 @@ jobs:
           node preview/shot.mjs
       - uses: actions/upload-artifact@v4
         with: { name: shots, path: shots }
+      - name: Đẩy ảnh lên nhánh preview-shots
+        run: |
+          cd shots && git init -q -b preview-shots && git add . && git -c user.name=ci -c user.email=ci@x commit -qm shots
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" preview-shots
