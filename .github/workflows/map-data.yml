@@ -1,0 +1,40 @@
+name: Map data (Viet Nam PMTiles)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['map/**', '.github/workflows/map-data.yml']
+  schedule:
+    - cron: '0 20 1 * *'   # mùng 1 hằng tháng
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Cài pmtiles CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download -R protomaps/go-pmtiles -p '*Linux_x86_64.tar.gz' -O pm.tgz
+          tar xzf pm.tgz pmtiles && ./pmtiles version
+      - name: Trích bản đồ Việt Nam từ bản build mới nhất
+        run: |
+          KEY=$(curl -sf https://build-metadata.protomaps.dev/builds.json | jq -r '[.[] | .key] | sort | last' || true)
+          echo "Build: $KEY"
+          if [ -z "$KEY" ] || [ "$KEY" = "null" ]; then
+            for i in $(seq 0 10); do
+              D=$(date -u -d "-$i day" +%Y%m%d)
+              if curl -sfI "https://build.protomaps.com/$D.pmtiles" > /dev/null; then KEY="$D.pmtiles"; break; fi
+            done
+          fi
+          ./pmtiles extract "https://build.protomaps.com/$KEY" vietnam.pmtiles --region=map/vietnam-region.geojson --maxzoom=14 --download-threads=8
+          ls -la vietnam.pmtiles
+          ./pmtiles show vietnam.pmtiles | head -30
+      - name: Đăng lên release map-data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view map-data > /dev/null 2>&1 || gh release create map-data --title "Dữ liệu bản đồ Việt Nam (offline)" --notes "File vietnam.pmtiles – app tự tải. Dữ liệu © OpenStreetMap, đóng gói bởi Protomaps." --latest=false
+          gh release upload map-data vietnam.pmtiles --clobber
