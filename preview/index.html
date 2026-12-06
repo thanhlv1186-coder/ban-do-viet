@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
+<style>body{margin:0}#m{width:540px;height:960px}</style></head><body><div id="m"></div><script>
+const p=new URLSearchParams(location.search);
+const proto=new pmtiles.Protocol(); maplibregl.addProtocol("pmtiles",proto.tile);
+fetch("/app/src/main/assets/style.json").then(r=>r.text()).then(t=>{
+ const base=location.origin+"/app/src/main/assets/mapassets";
+ t=t.replace("PMTILES_URL","pmtiles://"+location.origin+"/vietnam.pmtiles").replace("GLYPHS_URL",base+"/fonts/{fontstack}/{range}.pbf").replace("SPRITE_URL",base+"/sprites/dark");
+ const map=new maplibregl.Map({container:"m",style:JSON.parse(t),center:[+p.get("lon"),+p.get("lat")],zoom:+p.get("z"),attributionControl:false});
+ map.on("idle",()=>{document.title="READY"});
+});
+</script></body></html>

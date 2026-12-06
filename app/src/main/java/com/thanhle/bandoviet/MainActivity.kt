@@ -392,7 +392,7 @@ class MainActivity : Activity(), LocationListener, TextToSpeech.OnInitListener {
             return
         }
         dialog().setTitle("Tải bản đồ Việt Nam offline")
-            .setMessage("Bản đồ cả nước khoảng 1 GB. Nên dùng Wi-Fi. Tải xong là dùng được khi mất sóng.")
+            .setMessage("Bản đồ cả nước khoảng 300 MB. Nên dùng Wi-Fi. Tải xong là dùng được khi mất sóng.")
             .setPositiveButton("Tải ngay") { _, _ -> startDownload() }
             .setNegativeButton("Để sau", null).show()
     }

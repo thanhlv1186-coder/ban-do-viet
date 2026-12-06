@@ -1,0 +1,14 @@
+name: Preview map style
+on: workflow_dispatch
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: curl -sfL -o vietnam.pmtiles https://github.com/${{ github.repository }}/releases/download/map-data/vietnam.pmtiles && ls -la vietnam.pmtiles
+      - run: |
+          npm i playwright http-server >/dev/null && npx playwright install --with-deps chromium >/dev/null
+          (npx http-server -p 8080 -s --cors &) ; sleep 3; mkdir -p shots
+          node preview/shot.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: shots, path: shots }
