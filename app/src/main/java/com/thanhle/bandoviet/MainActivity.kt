@@ -348,6 +348,26 @@ class MainActivity : Activity(), LocationListener, TextToSpeech.OnInitListener {
         if (!prefs.getBoolean("showWarn", true)) {
             circles.setProperties(PF.visibility(Property.NONE)); labels.setProperties(PF.visibility(Property.NONE))
         }
+        // Nhãn chủ quyền: Hoàng Sa, Trường Sa, Biển Đông
+        fun lbl(lon: Double, lat: Double, t: String, sea: Boolean) =
+            Feature.fromGeometry(Point.fromLngLat(lon, lat)).apply {
+                addStringProperty("t", t); addBooleanProperty("sea", sea)
+            }
+        s.addSource(GeoJsonSource("vn-src", FeatureCollection.fromFeatures(listOf(
+            lbl(112.0, 16.45, "Quần đảo Hoàng Sa\n(Việt Nam)", false),
+            lbl(114.2, 9.9, "Quần đảo Trường Sa\n(Việt Nam)", false),
+            lbl(113.2, 13.2, "Biển Đông", true)
+        ))))
+        s.addLayer(SymbolLayer("vn-labels", "vn-src").withProperties(
+            PF.textField(Expression.get("t")),
+            PF.textFont(Expression.switchCase(Expression.get("sea"),
+                Expression.literal(arrayOf("NotoSans-Italic")), Expression.literal(arrayOf("NotoSans-Medium")))),
+            PF.textSize(Expression.switchCase(Expression.get("sea"), Expression.literal(16f), Expression.literal(13f))),
+            PF.textColor(Expression.switchCase(Expression.get("sea"), Expression.color(Color.parseColor("#6E9BC5")),
+                Expression.color(Color.parseColor("#E6EDF3")))),
+            PF.textHaloColor("#0D1117"), PF.textHaloWidth(1.5f),
+            PF.textAllowOverlap(true), PF.textIgnorePlacement(true)))
+
         s.addLayer(CircleLayer("dest-pin", "dest-src").withProperties(
             PF.circleColor("#F85149"), PF.circleRadius(10f), PF.circleStrokeColor("#FFFFFF"), PF.circleStrokeWidth(3f)))
     }
