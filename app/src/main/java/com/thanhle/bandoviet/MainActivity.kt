@@ -256,6 +256,15 @@ class MainActivity : Activity(), LocationListener, TextToSpeech.OnInitListener {
             rightMargin = dp(12); bottomMargin = dp(84)
         })
 
+        themeBtn = Button(this).apply {
+            text = if (isStreet()) "🌙" else "☀"; textSize = 20f; setTextColor(Color.WHITE)
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor(C_PANEL)) }
+            setOnClickListener { toggleTheme() }
+        }
+        root.addView(themeBtn, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM or Gravity.END).apply {
+            rightMargin = dp(12); bottomMargin = dp(150)
+        })
+
         stopNavBtn = Button(this).apply {
             text = "Dừng dẫn đường"; setTextColor(Color.WHITE); isAllCaps = false
             background = roundBg("#B62324", 12); visibility = View.GONE
@@ -304,16 +313,27 @@ class MainActivity : Activity(), LocationListener, TextToSpeech.OnInitListener {
         prefs.edit().putLong("assetsVer", ver).apply()
     }
 
+    private var themeBtn: Button? = null
+    /** Kiểu bản đồ: "street" = đường phố (sáng, kiểu OpenStreetMap), "dark" = nền tối ban đêm */
+    private fun isStreet() = prefs.getString("mapTheme", "street") != "dark"
+    private fun toggleTheme() {
+        prefs.edit().putString("mapTheme", if (isStreet()) "dark" else "street").apply()
+        loadStyle()
+        toast(if (isStreet()) "Bản đồ đường phố" else "Bản đồ tối")
+    }
+
     private fun loadStyle() {
         val m = map ?: return
         val dir = File(filesDir, "mapassets").absolutePath
         val tiles = if (mapFile.exists()) "pmtiles://file://" + mapFile.absolutePath else "pmtiles://$MAP_URL"
         infoBar.visibility = if (mapFile.exists()) View.GONE else View.VISIBLE
         if (!mapFile.exists()) infoBar.text = "Chưa có bản đồ offline (đang xem online). Chạm để tải về máy."
-        val json = assets.open("style.json").bufferedReader().use { it.readText() }
+        val street = isStreet()
+        val json = assets.open(if (street) "style_light.json" else "style.json").bufferedReader().use { it.readText() }
             .replace("PMTILES_URL", tiles)
             .replace("GLYPHS_URL", "file://$dir/fonts/{fontstack}/{range}.pbf")
-            .replace("SPRITE_URL", "file://$dir/sprites/dark")
+            .replace("SPRITE_URL", "file://$dir/sprites/" + if (street) "light" else "dark")
+        themeBtn?.text = if (street) "🌙" else "☀"
         m.setStyle(Style.Builder().fromJson(json)) { s ->
             style = s
             addOverlayLayers(s)
@@ -851,6 +871,12 @@ class MainActivity : Activity(), LocationListener, TextToSpeech.OnInitListener {
         tolSp.setSelection(tolOpts.indexOf(prefs.getInt("tolerance", 5).toString()).coerceAtLeast(0))
         box.addView(tolSp)
 
+        box.addView(label("Kiểu bản đồ"))
+        val themeOpts = arrayOf("Đường phố (sáng)", "Tối (ban đêm)")
+        val themeSp = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, themeOpts) }
+        themeSp.setSelection(if (isStreet()) 0 else 1)
+        box.addView(themeSp)
+
         val over = CheckBox(this).apply { text = "Báo khi quá tốc độ"; isChecked = prefs.getBoolean("overAlert", true) }
         val voice = CheckBox(this).apply { text = "Đọc cảnh báo bằng giọng nói"; isChecked = prefs.getBoolean("voice", true) }
         box.addView(over); box.addView(voice)
@@ -875,6 +901,10 @@ class MainActivity : Activity(), LocationListener, TextToSpeech.OnInitListener {
                     .putBoolean("overAlert", over.isChecked)
                     .putBoolean("voice", voice.isChecked)
                     .apply()
+                val wantStreet = themeSp.selectedItemPosition == 0
+                if (wantStreet != isStreet()) {
+                    prefs.edit().putString("mapTheme", if (wantStreet) "street" else "dark").apply(); loadStyle()
+                }
                 lastLimitQuery = 0
                 if (sel != 0) { limit = opts[sel].toInt(); limitIsEstimate = false } else limit = 0
                 updateLimitView()

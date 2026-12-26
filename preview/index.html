@@ -5,9 +5,10 @@
 <style>body{margin:0}#m{width:540px;height:960px}</style></head><body><div id="m"></div><script>
 const p=new URLSearchParams(location.search);
 const proto=new pmtiles.Protocol(); maplibregl.addProtocol("pmtiles",proto.tile);
-fetch("/app/src/main/assets/style.json").then(r=>r.text()).then(t=>{
+const th=p.get("theme")||"dark";
+fetch("/app/src/main/assets/"+(th=="street"?"style_light.json":"style.json")).then(r=>r.text()).then(t=>{
  const base=location.origin+"/app/src/main/assets/mapassets";
- t=t.replace("PMTILES_URL","pmtiles://"+location.origin+"/vietnam.pmtiles").replace("GLYPHS_URL",base+"/fonts/{fontstack}/{range}.pbf").replace("SPRITE_URL",base+"/sprites/dark");
+ t=t.replace("PMTILES_URL","pmtiles://"+location.origin+"/vietnam.pmtiles").replace("GLYPHS_URL",base+"/fonts/{fontstack}/{range}.pbf").replace("SPRITE_URL",base+"/sprites/"+(th=="street"?"light":"dark"));
  const map=new maplibregl.Map({container:"m",style:JSON.parse(t),center:[+p.get("lon"),+p.get("lat")],zoom:+p.get("z"),attributionControl:false});
  map.on("idle",()=>{document.title="READY"});
 });
